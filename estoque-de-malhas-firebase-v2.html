@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Estoque de Malhas · Controle de Rolos</title>
+<meta name="description" content="Controle simples e moderno dos rolos de malha da sua confecção em tempo real: entradas, saídas, tipos, cores e histórico." />
+<meta name="theme-color" content="#ffffff" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --radius:.875rem;
+  --background:oklch(.982 .006 85);
+  --foreground:oklch(.22 .015 60);
+  --card:#fff;
+  --primary:oklch(.6 .16 42);
+  --primary-fg:oklch(.99 .005 85);
+  --muted-fg:oklch(.53 .02 65);
+  --accent:oklch(.94 .025 60);
+  --accent-fg:oklch(.3 .03 45);
+  --destructive:oklch(.55 .2 25);
+  --success:oklch(.55 .12 155);
+  --border:oklch(.9 .012 75);
+  --shadow-soft:0 1px 2px oklch(.2 .02 60/6%),0 12px 32px -18px oklch(.2 .02 60/25%);
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--background);color:var(--foreground);font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:64rem;margin:0 auto;padding:24px 16px 96px}
+@media(min-width:640px){main{padding:40px 32px 96px}}
+.eyebrow{margin:0;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.18em;color:var(--muted-fg)}
+h1{font-family:var(--display);margin:2px 0 0;font-size:24px}
+@media(min-width:640px){h1{font-size:30px}}
+h2{font-family:var(--display);font-size:18px;margin:0}
+header{display:flex;flex-direction:column;gap:16px}
+@media(min-width:640px){header{flex-direction:row;align-items:center;justify-content:space-between}}
+.status{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:1px solid var(--border);background:var(--card);color:var(--muted-fg);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:500}
+.status.off{border-color:color-mix(in oklab,var(--primary) 30%,transparent);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary)}
+.status.err{border-color:color-mix(in oklab,var(--destructive) 30%,transparent);background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)}
+.dot{width:7px;height:7px;border-radius:999px;background:currentColor;display:inline-block}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:none;background:var(--primary);color:var(--primary-fg);font-size:14px;font-weight:500}
+.btn:hover{opacity:.9}
+.btn.block{width:100%}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.metric{border:1px solid var(--border);background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow-soft)}
+.metric span{font-size:12px;color:var(--muted-fg)}
+.metric strong{display:block;margin-top:4px;font-family:var(--display);font-size:24px}
+.metric.hl{border-color:color-mix(in oklab,var(--primary) 25%,transparent);background:color-mix(in oklab,var(--primary) 10%,transparent)}
+.metric.hl strong{color:var(--primary)}
+.metric.wide{grid-column:span 2}
+.search{display:flex;align-items:center;gap:8px;margin-top:24px;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:0 12px;color:var(--muted-fg)}
+.search input{flex:1;height:44px;border:none;background:none;outline:none;font:inherit;color:var(--foreground)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 0 16px}
+.hint{font-size:12px;color:var(--muted-fg);margin:0}
+.empty{border:1px dashed var(--border);border-radius:16px;padding:32px;text-align:center;font-size:14px;color:var(--muted-fg);background:color-mix(in oklab,var(--card) 60%,transparent)}
+.grid{display:grid;gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.card{border:1px solid var(--border);background:var(--card);border-radius:16px;box-shadow:var(--shadow-soft);overflow:hidden}
+.card.open{border-color:color-mix(in oklab,var(--primary) 40%,transparent)}
+.card-btn{width:100%;text-align:left;padding:16px;background:none;border:none;color:inherit}
+.row{display:flex;justify-content:space-between;gap:12px}
+.tipo{font-family:var(--display);font-size:16px;font-weight:600;margin:0}
+.sub{font-size:12px;color:var(--muted-fg);margin:2px 0 0}
+.pill{background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.chev{transition:transform .2s;color:var(--muted-fg)}
+.cores{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+.cores li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.cores li:last-child{border-bottom:none}
+.acts{display:flex;gap:6px}
+.icon{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--card);border-radius:10px;font-size:14px;font-weight:700;color:var(--foreground)}
+.icon.up{color:var(--success)}
+.icon.down{color:var(--primary)}
+.icon.del{color:var(--destructive)}
+.hist{margin-top:32px;border:1px solid var(--border);background:var(--card);border-radius:16px;box-shadow:var(--shadow-soft);overflow:hidden}
+.hist>button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px;background:none;border:none;font-size:14px;font-weight:500;color:inherit}
+.hist ul{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px}
+.hist li:last-child{border-bottom:none}
+.hist time{font-size:12px;color:var(--muted-fg);white-space:nowrap}
+.linkish{background:none;border:none;color:var(--muted-fg);padding:12px 16px;font-size:14px}
+dialog{border:none;border-radius:16px;padding:20px;width:min(380px,calc(100vw - 32px));box-shadow:var(--shadow-soft);background:var(--card);color:inherit}
+dialog::backdrop{background:oklch(.2 .02 60/45%)}
+dialog h3{font-family:var(--display);margin:0 0 12px;font-size:18px}
+label{display:block;font-size:13px;font-weight:500;margin:12px 0 6px}
+select,input[type=number],input[type=text],dialog input{width:100%;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:inherit;font:inherit;outline:none}
+.hidden{display:none!important}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--background);z-index:100}
+#login .box{width:min(380px,100%);background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-soft);padding:24px}
+#login h2{margin:0 0 4px}
+#login .erro{color:var(--destructive);font-size:13px;margin:10px 0 0;display:none}
+.userbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+.badge{border:1px solid var(--border);background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600}
+.ghost{background:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--muted-fg)}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="box">
+    <p class="eyebrow">Confecção</p>
+    <h2>Estoque de Malhas</h2>
+    <p class="hint">Entre com seu usuário para continuar.</p>
+    <label for="lUser">Usuário</label>
+    <select id="lUser">
+      <option value="Admin">Admin</option>
+      <option value="Consulta">Consulta</option>
+    </select>
+    <label for="lPass">Senha</label>
+    <input id="lPass" type="password" placeholder="••••" />
+    <p class="erro" id="lErro">Senha incorreta.</p>
+    <div style="margin-top:20px"><button class="btn block" id="lEntrar">Entrar</button></div>
+  </div>
+</div>
+<main id="app" class="hidden">
+  <header>
+    <div>
+      <p class="eyebrow">Confecção</p>
+      <h1>Estoque de Malhas</h1>
+      <span class="status off" id="status"><span class="dot"></span><span id="statusTxt">Conectando à nuvem…</span></span>
+      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button></div>
+    </div>
+    <button class="btn" id="btnNova">+ Nova malha</button>
+  </header>
+
+  <section class="metrics" id="secMetrics">
+    <div class="metric hl"><span>Rolos em estoque</span><strong id="mTotal">0</strong></div>
+    <div class="metric"><span>Tipos de malha</span><strong id="mTipos">0</strong></div>
+    <div class="metric wide"><span>Cores cadastradas</span><strong id="mCores">0</strong></div>
+  </section>
+
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="busca" placeholder="Buscar por tipo ou cor" />
+  </div>
+
+  <div class="sec-head">
+    <h2>Tipos de malha</h2>
+    <span class="hint">Clique em um tipo para ver as cores</span>
+  </div>
+  <div id="vazio" class="empty">Nenhuma malha por aqui ainda. Cadastre a primeira para começar.</div>
+  <div class="grid" id="grid"></div>
+
+  <section class="hist" id="secHist">
+    <button id="btnHist">
+      <span>Histórico de movimentações</span>
+      <svg class="chev" id="chevHist" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="histBox" class="hidden" style="border-top:1px solid var(--border)">
+      <ul id="histList"></ul>
+      <button class="linkish" id="btnLimpar">Limpar histórico</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgNova">
+  <h3>Nova malha</h3>
+  <label for="fTipo">Tipo</label>
+  <select id="fTipo"></select>
+  <label for="fCor">Cor</label>
+  <input id="fCor" placeholder="Ex: Preto" />
+  <label for="fQtd">Quantidade de rolos</label>
+  <input id="fQtd" type="number" min="1" placeholder="0" />
+  <div style="display:flex;gap:8px;margin-top:20px">
+    <button class="btn block" id="fSalvar">Salvar</button>
+  </div>
+  <button class="linkish" style="width:100%;text-align:center" onclick="document.getElementById('dlgNova').close()">Cancelar</button>
+</dialog>
+
+<dialog id="dlgMov">
+  <h3 id="movTitulo">Entrada de rolos</h3>
+  <p class="hint" id="movInfo"></p>
+  <input id="movQtd" type="number" min="1" placeholder="Quantidade de rolos" />
+  <div style="margin-top:20px"><button class="btn block" id="movOk">Confirmar</button></div>
+  <button class="linkish" style="width:100%;text-align:center" onclick="document.getElementById('dlgMov').close()">Cancelar</button>
+</dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, update, remove } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBpVM6xRYFEJey2f-M0kbMgszYcl8vslmE",
+  authDomain: "controle-de-malhas.firebaseapp.com",
+  databaseURL: "https://controle-de-malhas-default-rtdb.firebaseio.com",
+  projectId: "controle-de-malhas",
+  storageBucket: "controle-de-malhas.firebasestorage.app",
+  messagingSenderId: "786722200492",
+  appId: "1:786722200492:web:014c527150ff4d19877809",
+  measurementId: "G-LWGC6X98NV"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const TIPOS = ["Cardada","Penteada","Piquet","PV","Poliéster","Ribana","Moletom","Sarja","Microfibra","Juta","Pima","UV"];
+const $ = (s) => document.querySelector(s);
+let estoque = [], historico = [], abertos = {}, verHist = false, pronto = false, erro = null;
+
+const USUARIOS = { Admin: "4321", Consulta: "1234" };
+let usuario = sessionStorage.getItem("malhas_user") || null;
+const isAdmin = () => usuario === "Admin";
+
+function aplicarPermissoes(){
+  $("#uBadge").textContent = usuario === "Admin" ? "Admin · acesso total" : "Consulta · somente leitura";
+  const somenteLeitura = !isAdmin();
+  $("#btnNova").classList.toggle("hidden", somenteLeitura);
+  $("#secMetrics").classList.toggle("hidden", somenteLeitura);
+  $("#secHist").classList.toggle("hidden", somenteLeitura);
+}
+
+function entrar(){
+  const u = $("#lUser").value, p = $("#lPass").value;
+  if (USUARIOS[u] !== p) { $("#lErro").style.display = "block"; return; }
+  usuario = u; sessionStorage.setItem("malhas_user", u); abertos = {}; verHist = false;
+  $("#lErro").style.display = "none"; $("#lPass").value = "";
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  aplicarPermissoes(); render();
+}
+$("#lEntrar").addEventListener("click", entrar);
+$("#lPass").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
+$("#btnSair").addEventListener("click", () => {
+  usuario = null; sessionStorage.removeItem("malhas_user");
+  $("#app").classList.add("hidden"); $("#login").classList.remove("hidden");
+});
+if (usuario && USUARIOS[usuario]) {
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); aplicarPermissoes();
+}
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+const agora = () => new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const registrar = (texto) => set(ref(db, "historico/" + uid()), { texto, data: agora(), ts: Date.now() });
+
+onValue(ref(db, "estoque"), (snap) => {
+  const v = snap.val() || {};
+  estoque = Object.entries(v).map(([id, x]) => ({ id, tipo: x.tipo, cor: x.cor, rolos: Number(x.rolos) || 0 }));
+  pronto = true; erro = null; render();
+}, (e) => { erro = e.message; render(); });
+
+onValue(ref(db, "historico"), (snap) => {
+  const v = snap.val() || {};
+  historico = Object.entries(v).map(([id, x]) => ({ id, ...x })).sort((a,b) => (b.ts||0)-(a.ts||0));
+  render();
+}, (e) => { erro = e.message; render(); });
+
+function statusConexao(){
+  const el = $("#status");
+  el.classList.toggle("err", !!erro);
+  el.classList.toggle("off", !erro && (!pronto || !navigator.onLine));
+  $("#statusTxt").textContent = erro ? ("Erro de conexão · " + erro)
+    : !navigator.onLine ? "Offline · será sincronizado ao reconectar"
+    : pronto ? "Sincronizado em tempo real na nuvem" : "Conectando à nuvem…";
+}
+
+function render(){
+  const q = $("#busca").value.trim().toLowerCase();
+  const filtrado = q ? estoque.filter(i => i.tipo.toLowerCase().includes(q) || i.cor.toLowerCase().includes(q)) : estoque;
+  $("#mTotal").textContent = estoque.reduce((a,b)=>a+b.rolos,0);
+  $("#mTipos").textContent = new Set(estoque.map(i=>i.tipo)).size;
+  $("#mCores").textContent = estoque.length;
+
+  const map = new Map();
+  filtrado.forEach(i => map.set(i.tipo, [...(map.get(i.tipo)||[]), i]));
+  const grupos = [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  $("#vazio").classList.toggle("hidden", grupos.length > 0);
+
+  $("#grid").innerHTML = grupos.map(([tipo, itens]) => {
+    const total = itens.reduce((a,b)=>a+b.rolos,0);
+    const aberto = !!abertos[tipo];
+    return `<div class="card ${aberto?"open":""}">
+      <button class="card-btn" data-toggle="${esc(tipo)}">
+        <div class="row">
+          <div><p class="tipo">${esc(tipo)}</p><p class="sub">${itens.length} ${itens.length===1?"cor":"cores"}</p></div>
+          <svg class="chev" style="${aberto?"transform:rotate(180deg)":""}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="row" style="margin-top:8px;align-items:center">
+          <span class="hint">Total de rolos</span><span class="pill">${total}</span>
+        </div>
+      </button>
+      ${aberto ? `<ul class="cores">${itens.map(i=>`<li>
+        <div><b>${esc(i.cor)}</b><p class="sub">${i.rolos} rolos disponíveis</p></div>
+        ${isAdmin() ? `<div class="acts">
+          <button class="icon up" data-mov="entrada" data-id="${i.id}" aria-label="Entrada">+</button>
+          <button class="icon down" data-mov="saida" data-id="${i.id}" aria-label="Saída">−</button>
+          <button class="icon del" data-del="${i.id}" aria-label="Remover">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>
+          </button>
+        </div>` : ""}</li>`).join("")}</ul>` : ""}
+    </div>`;
+  }).join("");
+
+  if (usuario) $("#uBadge").textContent = isAdmin() ? "Admin · acesso total" : "Consulta · somente leitura";
+  $("#histBox").classList.toggle("hidden", !verHist);
+  $("#chevHist").style.transform = verHist ? "rotate(180deg)" : "";
+  $("#histList").innerHTML = historico.length
+    ? historico.slice(0,60).map(h=>`<li><span>${esc(h.texto)}</span><time>${esc(h.data)}</time></li>`).join("")
+    : `<li style="text-align:center;color:var(--muted-fg)">Sem movimentações registradas.</li>`;
+  statusConexao();
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-toggle],[data-mov],[data-del]");
+  if (!t) return;
+  if (t.dataset.toggle) { abertos[t.dataset.toggle] = !abertos[t.dataset.toggle]; render(); }
+  else if (!isAdmin()) { return; }
+  else if (t.dataset.mov) { abrirMov(t.dataset.id, t.dataset.mov); }
+  else if (t.dataset.del) {
+    const item = estoque.find(i=>i.id===t.dataset.del);
+    await remove(ref(db, "estoque/" + t.dataset.del));
+    if (item) await registrar(`Removido · ${item.tipo} ${item.cor}`);
+  }
+});
+
+$("#busca").addEventListener("input", render);
+$("#btnHist").addEventListener("click", () => { verHist = !verHist; render(); });
+$("#btnLimpar").addEventListener("click", () => remove(ref(db, "historico")));
+
+$("#fTipo").innerHTML = `<option value="">Selecione o tipo</option>` + TIPOS.map(t=>`<option>${t}</option>`).join("");
+$("#btnNova").addEventListener("click", () => $("#dlgNova").showModal());
+$("#fSalvar").addEventListener("click", async () => {
+  const tipo = $("#fTipo").value, cor = $("#fCor").value.trim(), qtd = Number($("#fQtd").value);
+  if (!tipo || !cor || !qtd) return;
+  const ex = estoque.find(i => i.tipo === tipo && i.cor.toLowerCase() === cor.toLowerCase());
+  if (ex) await update(ref(db, "estoque/" + ex.id), { rolos: ex.rolos + qtd });
+  else await set(ref(db, "estoque/" + uid()), { tipo, cor, rolos: qtd });
+  await registrar(`Cadastro · ${tipo} ${cor} (${qtd} rolos)`);
+  $("#fCor").value = ""; $("#fQtd").value = ""; $("#fTipo").value = "";
+  $("#dlgNova").close();
+});
+
+let movAtual = null;
+function abrirMov(id, direcao){
+  const item = estoque.find(i=>i.id===id); if(!item) return;
+  movAtual = {id, direcao};
+  const entrada = direcao === "entrada";
+  $("#movTitulo").textContent = entrada ? "Entrada de rolos" : "Saída de rolos";
+  $("#movInfo").textContent = `${item.tipo} · ${item.cor} — ${item.rolos} rolos em estoque`;
+  $("#movOk").textContent = entrada ? "Adicionar" : "Retirar";
+  $("#movQtd").value = "";
+  $("#dlgMov").showModal();
+}
+$("#movOk").addEventListener("click", async () => {
+  const qtd = Number($("#movQtd").value); if(!qtd || !movAtual) return;
+  const item = estoque.find(i=>i.id===movAtual.id); if(!item) return;
+  const novo = movAtual.direcao === "entrada" ? item.rolos + qtd : Math.max(0, item.rolos - qtd);
+  $("#dlgMov").close();
+  await update(ref(db, "estoque/" + item.id), { rolos: novo });
+  await registrar(`${movAtual.direcao==="entrada"?"Entrada +":"Saída −"}${qtd} rolos · ${item.tipo} ${item.cor}`);
+});
+
+addEventListener("online", statusConexao); addEventListener("offline", statusConexao);
+render();
+</script>
+</body>
+</html>
