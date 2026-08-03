@@ -88,13 +88,29 @@ dialog h3{font-family:var(--display);margin:0 0 12px;font-size:18px}
 label{display:block;font-size:13px;font-weight:500;margin:12px 0 6px}
 select,input[type=number],input[type=text],dialog input{width:100%;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:inherit;font:inherit;outline:none}
 .hidden{display:none!important}
-#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--background);z-index:100}
+#login{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--background)}
 #login .box{width:min(380px,100%);background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-soft);padding:24px}
 #login h2{margin:0 0 4px}
 #login .erro{color:var(--destructive);font-size:13px;margin:10px 0 0;display:none}
 .userbar{display:flex;align-items:center;gap:8px;margin-top:8px}
 .badge{border:1px solid var(--border);background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600}
 .ghost{background:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--muted-fg)}
+.alerta{margin-top:24px;border:1px solid color-mix(in oklab,var(--destructive) 35%,transparent);background:color-mix(in oklab,var(--destructive) 8%,transparent);border-radius:16px;padding:16px;box-shadow:var(--shadow-soft)}
+.alerta h2{font-size:16px;color:var(--destructive);display:flex;align-items:center;gap:8px}
+.alerta ul{list-style:none;margin:10px 0 0;padding:0}
+.alerta li{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:8px 0;border-bottom:1px dashed color-mix(in oklab,var(--destructive) 25%,transparent)}
+.alerta li:last-child{border-bottom:none}
+.alerta b{font-weight:600}
+.alerta .q{color:var(--destructive);font-weight:700;white-space:nowrap}
+.alerta{padding:0}
+.alerta-btn{width:100%;background:none;border:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;text-align:left;color:var(--destructive)}
+.alerta-btn .chev{transition:transform .2s}
+.pill-alerta{background:var(--destructive);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;font-family:var(--sans)}
+#alertaBox{padding:0 16px 14px}
+.baixo{color:var(--destructive);font-weight:600}
+.toasts{position:fixed;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200;align-items:center;pointer-events:none}
+.toast{max-width:420px;width:100%;background:var(--card);border:1px solid color-mix(in oklab,var(--destructive) 40%,transparent);border-left:4px solid var(--destructive);border-radius:12px;box-shadow:var(--shadow-soft);padding:12px 14px;font-size:14px}
+.toast strong{display:block;font-family:var(--display);color:var(--destructive);font-size:13px;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -120,7 +136,7 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
       <p class="eyebrow">Confecção</p>
       <h1>Estoque de Malhas</h1>
       <span class="status off" id="status"><span class="dot"></span><span id="statusTxt">Conectando à nuvem…</span></span>
-      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button></div>
+      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button><span class="badge" style="opacity:.7">v6</span></div>
     </div>
     <button class="btn" id="btnNova">+ Nova malha</button>
   </header>
@@ -129,6 +145,17 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
     <div class="metric hl"><span>Rolos em estoque</span><strong id="mTotal">0</strong></div>
     <div class="metric"><span>Tipos de malha</span><strong id="mTipos">0</strong></div>
     <div class="metric wide"><span>Cores cadastradas</span><strong id="mCores">0</strong></div>
+  </section>
+
+  <section class="alerta hidden" id="secAlerta">
+    <button class="alerta-btn" id="btnAlerta">
+      <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>Estoque baixo<span class="pill-alerta" id="alertaCount">0</span><span class="hint" id="alertaToggleTxt" style="margin:0;font-weight:500">ver</span></h2>
+      <svg class="chev" id="chevAlerta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="alertaBox" class="hidden">
+      <p class="hint" id="alertaHint"></p>
+      <ul id="alertaList"></ul>
+    </div>
   </section>
 
   <div class="search">
@@ -150,10 +177,12 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
     </button>
     <div id="histBox" class="hidden" style="border-top:1px solid var(--border)">
       <ul id="histList"></ul>
+      <button class="linkish" id="btnVerMais">Ver mais +</button>
       <button class="linkish" id="btnLimpar">Limpar histórico</button>
     </div>
   </section>
 </main>
+<div class="toasts" id="toasts"></div>
 
 <dialog id="dlgNova">
   <h3>Nova malha</h3>
@@ -163,6 +192,8 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
   <input id="fCor" placeholder="Ex: Preto" />
   <label for="fQtd">Quantidade de rolos</label>
   <input id="fQtd" type="number" min="1" placeholder="0" />
+  <label for="fMin">Mínimo em estoque (alerta de estoque baixo)</label>
+  <input id="fMin" type="number" min="0" placeholder="Ex: 5" />
   <div style="display:flex;gap:8px;margin-top:20px">
     <button class="btn block" id="fSalvar">Salvar</button>
   </div>
@@ -197,6 +228,7 @@ const db = getDatabase(app);
 const TIPOS = ["Cardada","Penteada","Piquet","PV","Poliéster","Ribana","Moletom","Sarja","Microfibra","Juta","Pima","UV"];
 const $ = (s) => document.querySelector(s);
 let estoque = [], historico = [], abertos = {}, verHist = false, pronto = false, erro = null;
+let verAlerta = false, histLimite = 5;
 
 const USUARIOS = { Admin: "4321", Consulta: "1234" };
 let usuario = sessionStorage.getItem("malhas_user") || null;
@@ -213,7 +245,7 @@ function aplicarPermissoes(){
 function entrar(){
   const u = $("#lUser").value, p = $("#lPass").value;
   if (USUARIOS[u] !== p) { $("#lErro").style.display = "block"; return; }
-  usuario = u; sessionStorage.setItem("malhas_user", u); abertos = {}; verHist = false;
+  usuario = u; sessionStorage.setItem("malhas_user", u); abertos = {}; verHist = false; verAlerta = false; histLimite = 5;
   $("#lErro").style.display = "none"; $("#lPass").value = "";
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   aplicarPermissoes(); render();
@@ -236,7 +268,7 @@ const registrar = (texto) => set(ref(db, "historico/" + uid()), { texto, data: a
 
 onValue(ref(db, "estoque"), (snap) => {
   const v = snap.val() || {};
-  estoque = Object.entries(v).map(([id, x]) => ({ id, tipo: x.tipo, cor: x.cor, rolos: Number(x.rolos) || 0 }));
+  estoque = Object.entries(v).map(([id, x]) => ({ id, tipo: x.tipo, cor: x.cor, rolos: Number(x.rolos) || 0, minimo: Number(x.minimo) || 0 }));
   pronto = true; erro = null; render();
 }, (e) => { erro = e.message; render(); });
 
@@ -281,7 +313,7 @@ function render(){
         </div>
       </button>
       ${aberto ? `<ul class="cores">${itens.map(i=>`<li>
-        <div><b>${esc(i.cor)}</b><p class="sub">${i.rolos} rolos disponíveis</p></div>
+        <div><b>${esc(i.cor)}</b><p class="sub ${i.minimo && i.rolos < i.minimo ? "baixo" : ""}">${i.rolos} rolos disponíveis${i.minimo ? ` · mínimo ${i.minimo}${i.rolos < i.minimo ? " · estoque baixo" : ""}` : ""}</p></div>
         ${isAdmin() ? `<div class="acts">
           <button class="icon up" data-mov="entrada" data-id="${i.id}" aria-label="Entrada">+</button>
           <button class="icon down" data-mov="saida" data-id="${i.id}" aria-label="Saída">−</button>
@@ -295,10 +327,59 @@ function render(){
   if (usuario) $("#uBadge").textContent = isAdmin() ? "Admin · acesso total" : "Consulta · somente leitura";
   $("#histBox").classList.toggle("hidden", !verHist);
   $("#chevHist").style.transform = verHist ? "rotate(180deg)" : "";
+  const visiveis = historico.slice(0, histLimite);
   $("#histList").innerHTML = historico.length
-    ? historico.slice(0,60).map(h=>`<li><span>${esc(h.texto)}</span><time>${esc(h.data)}</time></li>`).join("")
+    ? visiveis.map(h=>`<li><span>${esc(h.texto)}</span><time>${esc(h.data)}</time></li>`).join("")
     : `<li style="text-align:center;color:var(--muted-fg)">Sem movimentações registradas.</li>`;
+  $("#btnVerMais").classList.toggle("hidden", historico.length <= histLimite);
+  $("#btnVerMais").textContent = `Ver mais + (${historico.length - histLimite} restantes)`;
+  renderAlertas();
   statusConexao();
+}
+
+// ===== Alerta de estoque baixo =====
+// O alerta permanece visível enquanto o estoque estiver abaixo do mínimo e
+// só desaparece quando o mínimo for suprido novamente.
+let avisados = new Set(JSON.parse(sessionStorage.getItem("malhas_avisados") || "[]"));
+
+function toast(html){
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = html;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 9000);
+}
+
+function renderAlertas(){
+  const baixos = estoque
+    .filter(i => i.minimo > 0 && i.rolos < i.minimo)
+    .sort((a,b) => (a.rolos - a.minimo) - (b.rolos - b.minimo));
+  const ids = new Set(baixos.map(i => i.id));
+
+  // dispara notificação apenas na primeira vez que cai abaixo do mínimo
+  const silencioso = !usuario; // sem login: marca sem notificar
+  baixos.forEach(i => {
+    if (!avisados.has(i.id)) {
+      avisados.add(i.id);
+      if (!silencioso) toast(`<strong>Estoque baixo</strong>${esc(i.tipo)} · ${esc(i.cor)} — ${i.rolos} ${i.rolos===1?"rolo":"rolos"} em estoque (mínimo ${i.minimo})`);
+    }
+  });
+  // libera novo alerta somente após o mínimo ser suprido
+  [...avisados].forEach(id => { if (!ids.has(id)) avisados.delete(id); });
+  sessionStorage.setItem("malhas_avisados", JSON.stringify([...avisados]));
+
+  $("#secAlerta").classList.toggle("hidden", baixos.length === 0);
+  $("#alertaCount").textContent = baixos.length;
+  $("#alertaBox").classList.toggle("hidden", !verAlerta);
+  $("#chevAlerta").style.transform = verAlerta ? "rotate(180deg)" : "";
+  $("#alertaToggleTxt").textContent = verAlerta ? "recolher" : "ver";
+  $("#alertaHint").textContent = baixos.length
+    ? `${baixos.length} ${baixos.length===1?"malha está":"malhas estão"} abaixo do mínimo definido.`
+    : "";
+  $("#alertaList").innerHTML = baixos.map(i => `<li>
+    <span><b>${esc(i.tipo)}</b> · ${esc(i.cor)}<br><span class="hint">mínimo ${i.minimo} ${i.minimo===1?"rolo":"rolos"}</span></span>
+    <span class="q">${i.rolos} ${i.rolos===1?"rolo":"rolos"}</span>
+  </li>`).join("");
 }
 
 document.addEventListener("click", async (e) => {
@@ -315,19 +396,22 @@ document.addEventListener("click", async (e) => {
 });
 
 $("#busca").addEventListener("input", render);
-$("#btnHist").addEventListener("click", () => { verHist = !verHist; render(); });
+$("#btnHist").addEventListener("click", () => { verHist = !verHist; histLimite = 5; render(); });
+$("#btnVerMais").addEventListener("click", () => { histLimite += 5; render(); });
+$("#btnAlerta").addEventListener("click", () => { verAlerta = !verAlerta; render(); });
 $("#btnLimpar").addEventListener("click", () => remove(ref(db, "historico")));
 
 $("#fTipo").innerHTML = `<option value="">Selecione o tipo</option>` + TIPOS.map(t=>`<option>${t}</option>`).join("");
 $("#btnNova").addEventListener("click", () => $("#dlgNova").showModal());
 $("#fSalvar").addEventListener("click", async () => {
   const tipo = $("#fTipo").value, cor = $("#fCor").value.trim(), qtd = Number($("#fQtd").value);
+  const minimo = Math.max(0, Number($("#fMin").value) || 0);
   if (!tipo || !cor || !qtd) return;
   const ex = estoque.find(i => i.tipo === tipo && i.cor.toLowerCase() === cor.toLowerCase());
-  if (ex) await update(ref(db, "estoque/" + ex.id), { rolos: ex.rolos + qtd });
-  else await set(ref(db, "estoque/" + uid()), { tipo, cor, rolos: qtd });
-  await registrar(`Cadastro · ${tipo} ${cor} (${qtd} rolos)`);
-  $("#fCor").value = ""; $("#fQtd").value = ""; $("#fTipo").value = "";
+  if (ex) await update(ref(db, "estoque/" + ex.id), { rolos: ex.rolos + qtd, minimo: minimo || ex.minimo || 0 });
+  else await set(ref(db, "estoque/" + uid()), { tipo, cor, rolos: qtd, minimo });
+  await registrar(`Cadastro · ${tipo} ${cor} (${qtd} rolos${minimo ? `, mínimo ${minimo}` : ""})`);
+  $("#fCor").value = ""; $("#fQtd").value = ""; $("#fTipo").value = ""; $("#fMin").value = "";
   $("#dlgNova").close();
 });
 
@@ -337,7 +421,7 @@ function abrirMov(id, direcao){
   movAtual = {id, direcao};
   const entrada = direcao === "entrada";
   $("#movTitulo").textContent = entrada ? "Entrada de rolos" : "Saída de rolos";
-  $("#movInfo").textContent = `${item.tipo} · ${item.cor} — ${item.rolos} rolos em estoque`;
+  $("#movInfo").textContent = `${item.tipo} · ${item.cor} — ${item.rolos} rolos em estoque` + (item.minimo ? ` · mínimo ${item.minimo}` : "");
   $("#movOk").textContent = entrada ? "Adicionar" : "Retirar";
   $("#movQtd").value = "";
   $("#dlgMov").showModal();
