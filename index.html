@@ -75,6 +75,8 @@ button{font:inherit;cursor:pointer}
 .icon.up{color:var(--success)}
 .icon.down{color:var(--primary)}
 .icon.del{color:var(--destructive)}
+.icon.edit{color:var(--muted-fg)}
+.plusbtn{width:44px;height:46px;flex:0 0 auto;border:1px solid var(--border);background:var(--card);border-radius:12px;font-size:20px;font-weight:700;color:var(--primary);display:inline-flex;align-items:center;justify-content:center}
 .hist{margin-top:32px;border:1px solid var(--border);background:var(--card);border-radius:16px;box-shadow:var(--shadow-soft);overflow:hidden}
 .hist>button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px;background:none;border:none;font-size:14px;font-weight:500;color:inherit}
 .hist ul{list-style:none;margin:0;padding:0}
@@ -136,7 +138,7 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
       <p class="eyebrow">Confecção</p>
       <h1>Estoque de Malhas</h1>
       <span class="status off" id="status"><span class="dot"></span><span id="statusTxt">Conectando à nuvem…</span></span>
-      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button><span class="badge" style="opacity:.7">v6</span></div>
+      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button><span class="badge" style="opacity:.7">v7</span></div>
     </div>
     <button class="btn" id="btnNova">+ Nova malha</button>
   </header>
@@ -187,7 +189,10 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
 <dialog id="dlgNova">
   <h3>Nova malha</h3>
   <label for="fTipo">Tipo</label>
-  <select id="fTipo"></select>
+  <div style="display:flex;gap:8px;align-items:center">
+    <select id="fTipo" style="flex:1"></select>
+    <button class="plusbtn" id="btnNovoTipo" title="Adicionar novo tipo de malha">+</button>
+  </div>
   <label for="fCor">Cor</label>
   <input id="fCor" placeholder="Ex: Preto" />
   <label for="fQtd">Quantidade de rolos</label>
@@ -198,6 +203,23 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
     <button class="btn block" id="fSalvar">Salvar</button>
   </div>
   <button class="linkish" style="width:100%;text-align:center" onclick="document.getElementById('dlgNova').close()">Cancelar</button>
+</dialog>
+
+<dialog id="dlgTipo">
+  <h3>Novo tipo de malha</h3>
+  <label for="fNovoTipo">Nome do tipo</label>
+  <input id="fNovoTipo" placeholder="Ex: Canelado" />
+  <div style="margin-top:20px"><button class="btn block" id="fNovoTipoOk">Adicionar</button></div>
+  <button class="linkish" style="width:100%;text-align:center" onclick="document.getElementById('dlgTipo').close()">Cancelar</button>
+</dialog>
+
+<dialog id="dlgMin">
+  <h3>Mínimo em estoque</h3>
+  <p class="hint" id="minInfo"></p>
+  <label for="fMinEdit">Mínimo de rolos (0 = sem alerta)</label>
+  <input id="fMinEdit" type="number" min="0" placeholder="Ex: 5" />
+  <div style="margin-top:20px"><button class="btn block" id="minOk">Salvar mínimo</button></div>
+  <button class="linkish" style="width:100%;text-align:center" onclick="document.getElementById('dlgMin').close()">Cancelar</button>
 </dialog>
 
 <dialog id="dlgMov">
@@ -225,7 +247,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const TIPOS = ["Cardada","Penteada","Piquet","PV","Poliéster","Ribana","Moletom","Sarja","Microfibra","Juta","Pima","UV"];
+const TIPOS_BASE = ["Cardada","Penteada","Piquet","PV","Poliéster","Ribana","Moletom","Sarja","Microfibra","Juta","Pima","UV"];
+let tiposExtra = [];
+let tiposLocais = JSON.parse(localStorage.getItem("malhas_tipos") || "[]");
 const $ = (s) => document.querySelector(s);
 let estoque = [], historico = [], abertos = {}, verHist = false, pronto = false, erro = null;
 let verAlerta = false, histLimite = 5;
@@ -296,6 +320,7 @@ function render(){
 
   const map = new Map();
   filtrado.forEach(i => map.set(i.tipo, [...(map.get(i.tipo)||[]), i]));
+  map.forEach((v) => v.sort((a,b)=>a.cor.localeCompare(b.cor,"pt-BR",{sensitivity:"base"})));
   const grupos = [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   $("#vazio").classList.toggle("hidden", grupos.length > 0);
 
@@ -317,6 +342,9 @@ function render(){
         ${isAdmin() ? `<div class="acts">
           <button class="icon up" data-mov="entrada" data-id="${i.id}" aria-label="Entrada">+</button>
           <button class="icon down" data-mov="saida" data-id="${i.id}" aria-label="Saída">−</button>
+          <button class="icon edit" data-min="${i.id}" aria-label="Editar mínimo" title="Editar mínimo em estoque">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
           <button class="icon del" data-del="${i.id}" aria-label="Remover">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>
           </button>
@@ -334,6 +362,7 @@ function render(){
   $("#btnVerMais").classList.toggle("hidden", historico.length <= histLimite);
   $("#btnVerMais").textContent = `Ver mais + (${historico.length - histLimite} restantes)`;
   renderAlertas();
+  renderTipos();
   statusConexao();
 }
 
@@ -383,11 +412,12 @@ function renderAlertas(){
 }
 
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-toggle],[data-mov],[data-del]");
+  const t = e.target.closest("[data-toggle],[data-mov],[data-del],[data-min]");
   if (!t) return;
   if (t.dataset.toggle) { abertos[t.dataset.toggle] = !abertos[t.dataset.toggle]; render(); }
   else if (!isAdmin()) { return; }
   else if (t.dataset.mov) { abrirMov(t.dataset.id, t.dataset.mov); }
+  else if (t.dataset.min) { abrirMin(t.dataset.min); }
   else if (t.dataset.del) {
     const item = estoque.find(i=>i.id===t.dataset.del);
     await remove(ref(db, "estoque/" + t.dataset.del));
@@ -401,7 +431,54 @@ $("#btnVerMais").addEventListener("click", () => { histLimite += 5; render(); })
 $("#btnAlerta").addEventListener("click", () => { verAlerta = !verAlerta; render(); });
 $("#btnLimpar").addEventListener("click", () => remove(ref(db, "historico")));
 
-$("#fTipo").innerHTML = `<option value="">Selecione o tipo</option>` + TIPOS.map(t=>`<option>${t}</option>`).join("");
+function todosTipos(){
+  const set = new Map();
+  [...TIPOS_BASE, ...tiposExtra, ...tiposLocais, ...estoque.map(i=>i.tipo)].forEach(t => { if(t) set.set(String(t).toLowerCase(), t); });
+  return [...set.values()].sort((a,b)=>a.localeCompare(b,"pt-BR",{sensitivity:"base"}));
+}
+function renderTipos(selecionado){
+  const atual = selecionado ?? $("#fTipo").value;
+  $("#fTipo").innerHTML = `<option value="">Selecione o tipo</option>` + todosTipos().map(t=>`<option${t===atual?" selected":""}>${esc(t)}</option>`).join("");
+}
+onValue(ref(db, "tipos"), (snap) => {
+  const v = snap.val() || {};
+  tiposExtra = Object.values(v).map(x => (typeof x === "string" ? x : x && x.nome)).filter(Boolean);
+  renderTipos();
+}, () => {});
+renderTipos();
+
+$("#btnNovoTipo").addEventListener("click", () => { $("#fNovoTipo").value = ""; $("#dlgTipo").showModal(); });
+$("#fNovoTipoOk").addEventListener("click", async () => {
+  const nome = $("#fNovoTipo").value.trim();
+  if (!nome) return;
+  const existe = todosTipos().find(t => t.toLowerCase() === nome.toLowerCase());
+  const final = existe || nome;
+  if (!existe) {
+    // guarda localmente (funciona sempre) e tenta salvar na nuvem
+    tiposLocais = [...tiposLocais, nome];
+    localStorage.setItem("malhas_tipos", JSON.stringify(tiposLocais));
+    set(ref(db, "tipos/" + uid()), nome).catch(() => {});
+  }
+  renderTipos(final);
+  $("#dlgTipo").close();
+});
+
+let minAtual = null;
+function abrirMin(id){
+  const item = estoque.find(i=>i.id===id); if(!item) return;
+  minAtual = id;
+  $("#minInfo").textContent = `${item.tipo} · ${item.cor} — ${item.rolos} rolos em estoque`;
+  $("#fMinEdit").value = item.minimo || "";
+  $("#dlgMin").showModal();
+}
+$("#minOk").addEventListener("click", async () => {
+  if (!minAtual) return;
+  const item = estoque.find(i=>i.id===minAtual); if(!item) return;
+  const minimo = Math.max(0, Number($("#fMinEdit").value) || 0);
+  $("#dlgMin").close();
+  await update(ref(db, "estoque/" + item.id), { minimo });
+  await registrar(`Mínimo ${minimo ? "definido para " + minimo : "removido"} · ${item.tipo} ${item.cor}`);
+});
 $("#btnNova").addEventListener("click", () => $("#dlgNova").showModal());
 $("#fSalvar").addEventListener("click", async () => {
   const tipo = $("#fTipo").value, cor = $("#fCor").value.trim(), qtd = Number($("#fQtd").value);
@@ -411,7 +488,7 @@ $("#fSalvar").addEventListener("click", async () => {
   if (ex) await update(ref(db, "estoque/" + ex.id), { rolos: ex.rolos + qtd, minimo: minimo || ex.minimo || 0 });
   else await set(ref(db, "estoque/" + uid()), { tipo, cor, rolos: qtd, minimo });
   await registrar(`Cadastro · ${tipo} ${cor} (${qtd} rolos${minimo ? `, mínimo ${minimo}` : ""})`);
-  $("#fCor").value = ""; $("#fQtd").value = ""; $("#fTipo").value = ""; $("#fMin").value = "";
+  $("#fCor").value = ""; $("#fQtd").value = ""; $("#fMin").value = ""; renderTipos("");
   $("#dlgNova").close();
 });
 
