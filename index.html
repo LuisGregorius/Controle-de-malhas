@@ -138,7 +138,7 @@ select,input[type=number],input[type=text],dialog input{width:100%;height:44px;p
       <p class="eyebrow">Confecção</p>
       <h1>Estoque de Malhas</h1>
       <span class="status off" id="status"><span class="dot"></span><span id="statusTxt">Conectando à nuvem…</span></span>
-      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button><span class="badge" style="opacity:.7">v7</span></div>
+      <div class="userbar"><span class="badge" id="uBadge">Admin</span><button class="ghost" id="btnSair">Sair</button><span class="badge" style="opacity:.7">v8</span></div>
     </div>
     <button class="btn" id="btnNova">+ Nova malha</button>
   </header>
@@ -252,7 +252,7 @@ let tiposExtra = [];
 let tiposLocais = JSON.parse(localStorage.getItem("malhas_tipos") || "[]");
 const $ = (s) => document.querySelector(s);
 let estoque = [], historico = [], abertos = {}, verHist = false, pronto = false, erro = null;
-let verAlerta = false, histLimite = 5;
+let verAlerta = false, histLimite = 5, alertaAbertos = {};
 
 const USUARIOS = { Admin: "4321", Consulta: "1234" };
 let usuario = sessionStorage.getItem("malhas_user") || null;
@@ -269,7 +269,7 @@ function aplicarPermissoes(){
 function entrar(){
   const u = $("#lUser").value, p = $("#lPass").value;
   if (USUARIOS[u] !== p) { $("#lErro").style.display = "block"; return; }
-  usuario = u; sessionStorage.setItem("malhas_user", u); abertos = {}; verHist = false; verAlerta = false; histLimite = 5;
+  usuario = u; sessionStorage.setItem("malhas_user", u); abertos = {}; verHist = false; verAlerta = false; histLimite = 5; alertaAbertos = {};
   $("#lErro").style.display = "none"; $("#lPass").value = "";
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   aplicarPermissoes(); render();
@@ -405,16 +405,30 @@ function renderAlertas(){
   $("#alertaHint").textContent = baixos.length
     ? `${baixos.length} ${baixos.length===1?"malha está":"malhas estão"} abaixo do mínimo definido.`
     : "";
-  $("#alertaList").innerHTML = baixos.map(i => `<li>
-    <span><b>${esc(i.tipo)}</b> · ${esc(i.cor)}<br><span class="hint">mínimo ${i.minimo} ${i.minimo===1?"rolo":"rolos"}</span></span>
-    <span class="q">${i.rolos} ${i.rolos===1?"rolo":"rolos"}</span>
-  </li>`).join("");
+  const porTipo = new Map();
+  baixos.forEach(i => porTipo.set(i.tipo, [...(porTipo.get(i.tipo) || []), i]));
+  const gruposAlerta = [...porTipo.entries()].sort((a,b) => a[0].localeCompare(b[0], "pt-BR"));
+  $("#alertaList").innerHTML = gruposAlerta.map(([tipo, itens]) => {
+    const aberto = !!alertaAbertos[tipo];
+    const cores = itens.slice().sort((a,b) => a.cor.localeCompare(b.cor, "pt-BR"));
+    return `<li style="display:block;padding:0">
+      <button data-agrupo="${esc(tipo)}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer">
+        <span><b>${esc(tipo)}</b> <span class="hint" style="margin:0">${itens.length} ${itens.length===1?"cor":"cores"} abaixo do mínimo</span></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 auto;transition:transform .2s;transform:${aberto ? "rotate(180deg)" : "none"}"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      ${aberto ? `<ul style="margin:0 0 6px;padding:0;list-style:none">${cores.map(i => `<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 6px 10px">
+        <span>${esc(i.cor)}<br><span class="hint" style="margin:0">mínimo ${i.minimo} ${i.minimo===1?"rolo":"rolos"}</span></span>
+        <span class="q">${i.rolos} ${i.rolos===1?"rolo":"rolos"}</span>
+      </li>`).join("")}</ul>` : ""}
+    </li>`;
+  }).join("");
 }
 
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-toggle],[data-mov],[data-del],[data-min]");
+  const t = e.target.closest("[data-toggle],[data-agrupo],[data-mov],[data-del],[data-min]");
   if (!t) return;
-  if (t.dataset.toggle) { abertos[t.dataset.toggle] = !abertos[t.dataset.toggle]; render(); }
+  if (t.dataset.agrupo) { alertaAbertos[t.dataset.agrupo] = !alertaAbertos[t.dataset.agrupo]; render(); }
+  else if (t.dataset.toggle) { abertos[t.dataset.toggle] = !abertos[t.dataset.toggle]; render(); }
   else if (!isAdmin()) { return; }
   else if (t.dataset.mov) { abrirMov(t.dataset.id, t.dataset.mov); }
   else if (t.dataset.min) { abrirMin(t.dataset.min); }
